@@ -1,0 +1,111 @@
+# fake-ip 真实解析例外清单（mihomo / Nikki rule-provider）
+# behavior: domain / format: yaml
+# 用途：nikki.mixin.fake_ip_filters 里引用为 rule-set:xxx，让这些域名绕过 fake-ip 拿真实 IP
+# 口径：凡拿不到 SNI/Host、依赖 IP 校验、或必须是真实可回连地址的链路
+# 维护：2027-01-01 首版
+
+payload:
+  # A 局域网 / 设备发现（mDNS、SSDP、NetBIOS 必须是局域网真实地址）
+  - '+.lan'
+  - '+.local'
+  - '+.localdomain'
+  - '+.home.arpa'
+  - '+.localhost'
+
+  # B 时间同步（NTP 走 UDP/123，无 SNI；时间不准会导致 TLS 证书校验失败）
+  - '+.pool.ntp.org'
+  - '+.ntp.org.cn'
+  - 'time.windows.com'
+  - 'time.apple.com'
+  - 'time.cloudflare.com'
+  - 'time.google.com'
+  - 'time1.google.com'
+  - 'time2.google.com'
+  - 'time3.google.com'
+  - 'time4.google.com'
+  - 'time.nist.gov'
+  - 'ntp.aliyun.com'
+
+  # C 系统连通性探针（判定"有无 Internet / 是否需认证"，假 IP 会被判成断网）
+  - '+.msftconnecttest.com'
+  - '+.msftncsi.com'
+  - 'captive.apple.com'
+  - 'connectivitycheck.gstatic.com'
+  - 'connectivitycheck.android.com'
+  - 'connectivitycheck.platform.hicloud.com'
+  - 'connect.rom.miui.com'
+  - 'detectportal.firefox.com'
+  - 'network-test.debian.org'
+  - 'lens.l.google.com'
+
+  # D 登录 / 鉴权（多主机跳转 + 地址一致性校验，微软账户体系为主）
+  - 'login.live.com'
+  - 'account.live.com'
+  - 'login.microsoftonline.com'
+  - 'login.microsoft.com'
+  - '+.msauth.net'
+  - '+.msftauth.net'
+  - '+.msauth.cn'
+  - '+.msftauth.cn'
+  - 'b2clogin.cn'
+  - 'login.partner.microsoftonline.cn'
+
+  # E 实时音视频 / 联机（UDP 与自有协议直连，无 SNI；STUN 用于 NAT 探测）
+  - '+.xboxlive.com'
+  - '+.xboxlive.cn'
+  - '+.skype.com'
+  - '+.skype.net'
+  - '+.teams.microsoft.com'
+  - '+.stun.twilio.com'
+  - 'stun.syncthing.net'
+  - 'stun.l.google.com'
+  - '+.srv.nintendo.net'
+  - '+.battle.net'
+  - '+.battlenet.com'
+  - '+.cm.steampowered.com'
+  - '+.steamcontent.com'
+
+  # F 推送长连接（APNs 5223、FCM 5228 非 HTTP，假 IP 直接连不上）
+  - '+.push.apple.com'
+  - 'mtalk.google.com'
+  - '+.mtalk.google.com'
+  - '+.market.xiaomi.com'
+
+  # G VPN / 自建服务（节点地址必须真解析，否则隧道握不上）
+  - '+.duckdns.org'
+  - '+.softether.net'
+  - '+.softether-network.net'
+  - 'keepalive.softether.org'
+  - '+.dsmynas.org'
+  - '+.synology.me'
+  - '+.quickconnect.to'
+  - '+.tailscale.com'
+  - '+.zerotier.com'
+
+  # H 国内大站（非必须，保真实解析以命中本地 CDN、少绕一跳）
+  - '+.baidu.com'
+  - '+.qq.com'
+  - '+.weixin.qq.com'
+  - '+.tencent.com'
+  - '+.aliyun.com'
+  - '+.bilibili.com'
+  - '+.taobao.com'
+  - '+.tmall.com'
+  - '+.jd.com'
+  - '+.weibo.com'
+  - '+.163.com'
+  - '+.zhihu.com'
+  - '+.alipay.com'
+  - '+.doubao.com'
+  - '+.doubaodance.com'
+  - '+.bytedance.com'
+  - '+.byteimg.com'
+  - '+.snssdk.com'
+  - '+.cn'
+
+  # 说明：mihomo 的 fake-ip-filter 原生支持 *.x / time.*.com 这类通配写法，
+  # 但 rule-provider（behavior: domain）不支持通配，故本文件用"具体域名 + 后缀"等价表达：
+  #   time.*.com      -> 上面逐个列出常用 NTP 主机
+  #   *.stun.*.*      -> +.stun.twilio.com + 具体 STUN 主机
+  #   *.localhost     -> +.localhost
+  #   WORKGROUP       -> 无等价写法（单标签主机名），需要时留在本地 mixin 里
