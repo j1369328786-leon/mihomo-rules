@@ -1,22 +1,10 @@
 # ===================================================================
-# 国内直连 IP 总表 · ChinaIP（rule-provider，behavior: classical）
-#   共 5431 条 = 3 条国内公共 DNS 的 DoH 域名 + 1 条 DNS IP + 5427 条国内 IP 段
-#   用途：国内 IP 段与国内 DoH 入口直接走直连，不进代理
-#   为什么用 classical：一个 rule-provider 只能有一种 behavior，
-#   域名行为的集合放不下 IP 段，IP 行为的放不下域名，classical 才能混装
-# -------------------------------------------------------------------
-# 用法（mihomo / Nikki，示例里的组名请换成你自己配置里的直连策略组）：
-#   rule-providers:
-#     ChinaIP:
-#       type: http
-#       behavior: classical
-#       format: yaml
-#       url: https://raw.githubusercontent.com/j1369328786-leon/mihomo-rules/main/chinaip.yaml
-#       path: ./ruleset/chinaip.yaml
-#       interval: 86400
-#   rules:
-#     - RULE-SET,ChinaIP,DIRECT,no-resolve
-# 注意：no-resolve 要带上，否则每个域名都要多一次 A 记录解析才知道是否命中 IP 段
+# 国内 IP 与域名总表（provider 名建议用 CN-IP，behavior: classical）
+# 内容：国内骨干 IP 段 5427 条 + 国内公共 DNS 的 DoH 域名 3 条 + DNS IP 1 条
+# 全部条目建议去向：DIRECT（在 rules 里带 no-resolve 引用）
+# classical 行为才能在同一文件里混装 DOMAIN-SUFFIX 与 IP-CIDR，
+#   纯域名集合（behavior: domain）放不下 IP 段，纯 ipcidr 又放不下域名。
+# 数据来源：国内 IP 段取自公开 CIDR 汇总，DoH/DNS 为阿里、360、DNSPod 入口。
 # ===================================================================
 payload:
 # -------------------------------------------------------------------
@@ -27,12 +15,12 @@ payload:
   - DOMAIN-SUFFIX,doh.360.cn
   - DOMAIN-SUFFIX,doh.pub
 # -------------------------------------------------------------------
-# [B] 国内公共 DNS 的 IP · 1 条
+# [B] 国内公共 DNS 的解析 IP · 1 条
 # -------------------------------------------------------------------
   - IP-CIDR,1.12.12.12/32
 # -------------------------------------------------------------------
 # [C] 国内 IP 段 · 5427 条
-#     国内运营商与骨干网 CIDR，命中即直连
+#     国内运营商与骨干网 CIDR，命中即直连，不进代理
 # -------------------------------------------------------------------
   - IP-CIDR,1.1.8.0/24
   - IP-CIDR,1.2.4.0/24
