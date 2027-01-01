@@ -6,7 +6,7 @@ mihomo / Nikki 用的远程 rule-provider 规则集，可直接用 raw.githubuse
 
 | 文件 | 用途 | behavior |
 |---|---|---|
-| `cn-ip.yaml` | 国内 IP 与域名总表：国内 IP 段 5427 条 + 国内公共 DNS 的 DoH 域名 3 条 + DNS IP 1 条，共 5431 条 | classical |
+| `cn-ip.yaml` | 国内 IP 与域名总表：文件开头 4 条是国内公共 DNS（3 个 DoH 域名 + 1 个解析 IP），其后国内 IP 段 5427 条，共 5431 条 | classical（format: text） |
 | `direct.yaml` | 直连域名总表：微软 664 + 苹果 168 + iCloud 53 + 局域网设备域名 132 + Steam 国服 19 + 通用直连大表 108159，共 109195 条 | domain |
 | `fakeip-exceptions.yaml` | fake-ip 真实解析例外：这些域名必须拿到真实 IP（NTP / STUN / DDNS / 微软登录 / 探测域等） | domain |
 
@@ -14,14 +14,14 @@ mihomo / Nikki 用的远程 rule-provider 规则集，可直接用 raw.githubuse
 
 ## 引用方式
 
-`cn-ip.yaml`（classical，必须带 `no-resolve`）：
+`cn-ip.yaml`（classical，text 格式，必须带 `no-resolve`）：
 
 ```yaml
 rule-providers:
   CN-IP:
     type: http
     behavior: classical
-    format: yaml
+    format: text
     url: https://raw.githubusercontent.com/j1369328786-leon/mihomo-rules/main/cn-ip.yaml
     path: ./ruleset/cn-ip.yaml
     interval: 86400
