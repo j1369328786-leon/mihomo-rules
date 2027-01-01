@@ -2,7 +2,7 @@
 # behavior: domain / format: yaml
 # 用途：nikki.mixin.fake_ip_filters 里引用为 rule-set:xxx，让这些域名绕过 fake-ip 拿真实 IP
 # 口径：凡拿不到 SNI/Host、依赖 IP 校验、或必须是真实可回连地址的链路
-# 维护：2027-01-01 首版
+# 维护：2027-01-01 首版；2027-01-01b 补国内主流 NTP 平台（腾讯/阿里/国家授时中心/教育网）
 
 payload:
   # A 局域网 / 设备发现（mDNS、SSDP、NetBIOS 必须是局域网真实地址）
@@ -13,6 +13,7 @@ payload:
   - '+.localhost'
 
   # B 时间同步（NTP 走 UDP/123，无 SNI；时间不准会导致 TLS 证书校验失败）
+  # 国际池 / 系统默认
   - '+.pool.ntp.org'
   - '+.ntp.org.cn'
   - 'time.windows.com'
@@ -24,7 +25,15 @@ payload:
   - 'time3.google.com'
   - 'time4.google.com'
   - 'time.nist.gov'
-  - 'ntp.aliyun.com'
+  # 国内主流公共 NTP 平台
+  - 'ntp.aliyun.com'                # 阿里公共 NTP（anycast 203.107.6.88）
+  - '+.time.pool.aliyun.com'        # 阿里 NTP 池
+  - '+.ntp.tencent.com'             # 腾讯公共 NTP
+  - '+.time.cloud.tencent.com'      # 腾讯云 NTP
+  - '+.ntp.ntsc.ac.cn'              # 国家授时中心（中科院国家授时中心公共 NTP）
+  - '+.ntp.sjtu.edu.cn'             # 上海交大 NTP（CNAME 指向 time.apple.com 镜像，解析出 17.253.x 属正常）
+  - '+.time.edu.cn'                 # 教育网时间服务（s2m.time.edu.cn 等）
+  # 注：ntp.huaweicloud.com 实测 NXDOMAIN，已剔除；华为云用 ntp.aliyun.com 即可
 
   # C 系统连通性探针（判定"有无 Internet / 是否需认证"，假 IP 会被判成断网）
   - '+.msftconnecttest.com'
