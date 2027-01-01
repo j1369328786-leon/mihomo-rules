@@ -8,9 +8,12 @@ mihomo / Nikki 用的远程 rule-provider 规则集，可直接用 raw.githubuse
 |---|---|---|
 | `cn-ip.yaml` | 国内 IP 与域名总表：文件开头 4 条是国内公共 DNS（3 个 DoH 域名 + 1 个解析 IP），其后国内 IP 段 5427 条，共 5431 条 | classical（format: text） |
 | `direct.yaml` | 直连域名总表：微软 664 + 苹果 168 + iCloud 53 + 局域网设备域名 132 + Steam 国服 19 + 通用直连大表 108159，共 109195 条 | domain |
+| `adblock.yaml` | 广告与恶意域名总表，298351 条域名后缀 | domain |
+| `adblock-extra.yaml` | 广告关键词拦截（24 条 DOMAIN-KEYWORD）+ 广告/追踪 IP（19 条 IP-CIDR） | classical |
+| `custom.yaml` | 自定义补充示例：2 条域名规则 + 2 条私网「回家」网段规则 | classical |
 | `fakeip-exceptions.yaml` | fake-ip 真实解析例外：这些域名必须拿到真实 IP（NTP / STUN / DDNS / 微软登录 / 探测域等） | domain |
 
-两个规则集都按来源分段，文件内每段都有中文注释说明这段是什么、多少条、从哪来。
+规则集都按来源分段，文件内每段都有中文注释说明这段是什么、多少条、从哪来。
 
 ## 引用方式
 
@@ -45,6 +48,38 @@ rules:
 ```
 
 `DIRECT` 换成你自己配置里的直连策略组名；`CN-IP`、`Direct` 是 provider 名，可自行改名，但 `rule-providers` 的键和 `rules` 里的 `RULE-SET` 名必须一致。
+
+
+广告拦截用两个一起（`no-resolve` 只对里面那 19 条 IP 生效）：
+
+```yaml
+rule-providers:
+  Adblock:
+    type: http
+    behavior: domain
+    format: yaml
+    url: https://raw.githubusercontent.com/j1369328786-leon/mihomo-rules/main/adblock.yaml
+    path: ./ruleset/adblock.yaml
+    interval: 86400
+  AdblockExtra:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/j1369328786-leon/mihomo-rules/main/adblock-extra.yaml
+    path: ./ruleset/adblock-extra.yaml
+    interval: 86400
+rules:
+  - RULE-SET,Adblock,REJECT
+  - RULE-SET,AdblockExtra,REJECT,no-resolve
+```
+
+`custom.yaml` 是自定义补充，域名/网段换成自己的：
+
+```yaml
+  - RULE-SET,Custom,<你的日本节点组>
+  - RULE-SET,Custom,<你的代理组>
+  - RULE-SET,Custom,<你的回家隧道组>,no-resolve
+```
 
 ## 顺序建议
 
