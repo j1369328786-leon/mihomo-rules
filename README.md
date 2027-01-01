@@ -10,7 +10,6 @@ mihomo / Nikki 用的远程 rule-provider 规则集，可直接用 raw.githubuse
 | `direct.yaml` | 直连域名总表：微软 664 + 苹果 168 + iCloud 53 + 局域网设备域名 132 + Steam 国服 19 + 通用直连大表 108159，共 109195 条 | domain |
 | `adblock.yaml` | 广告与恶意域名总表，298351 条域名后缀 | domain |
 | `adblock-extra.yaml` | 广告关键词拦截，24 条 `DOMAIN-KEYWORD`（按 substring 命中，如 admarvel / appsflyer / guanggao） | classical |
-| `custom.yaml` | 自定义补充示例：2 条域名 + 2 条私网「回家」网段（4 条各自目标组不同，只作片段参考） | classical |
 | `fakeip-exceptions.yaml` | fake-ip 真实解析例外：这些域名必须拿到真实 IP（NTP / STUN / DDNS / 微软登录 / 探测域等） | domain |
 
 规则集都按来源分段，文件内每段都有中文注释说明这段是什么、多少条、从哪来。
