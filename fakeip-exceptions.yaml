@@ -27,24 +27,34 @@
 #       geosite:geolocation-!cn:
 #         - "https://1.1.1.1/dns-query#代理"
 #         - "https://8.8.8.8/dns-query#代理"
-#         - "https://223.5.5.5/dns-query"      # 兜底（可选，但会造成部分境外域被国内解析）
+#   ⚠️ 千万不要在同一策略里再配一条国内 DoH 做「兜底」。
+#     mihomo 对同一策略内的多条是并发查询、谁先回用谁，直连的
+#     223.5.5.5 延迟永远最低，境外域会实际被国内 DNS 答掉：
+#     域名能解析，但解析地泄漏（对端看到的是你当地 ISP 的解析出口，
+#     实测 Google 视角返回国内 111.62.x，而不是节点侧地址）。
+#     代理挂了导致解析超时是可接受的代价——那时本来也上不了网。
 #   Nikki 下的落点与开关：
 #     写入 /etc/nikki/mixin.yaml（LuCI 的 mixin 优先级更高，会覆盖它，故须关掉）
 #     uci set nikki.mixin.dns_nameserver_policy=0    # 不让 LuCI 覆盖
 #     uci set nikki.mixin.mixin_file_content=1       # 启用 mixin.yaml
 #     uci commit nikki && /etc/init.d/nikki restart
 #
-# 做法二：境外域也用国内 DoH 解析（223.5.5.5 / 223.6.6.6 / doh.pub）
-#   简单，但个别境外域会被解析到就近节点、或返回 NXDOMAIN。
+# 做法二：境外域直接用国内 DoH 解析（223.5.5.5 / 223.6.6.6 / doh.pub）
+#   简单、不会超时，但解析地就是国内（等同于主动接受 DNS 泄漏），
+#   且个别境外域会被解析到就近节点或返 NXDOMAIN。不在乎解析出口才用这招。
 #
 # 自检：nslookup -port=1053 mtalk.google.com 127.0.0.1
 #   真实 IP  = 正常
 #   198.18.x = 该域不在本清单（仍是 fake-ip）
 #   超时     = DNS 策略没配好（就是上面这个坑）
+# 查解析出口是否泄漏（可选，需能访问 Google）：
+#   nslookup -port=1053 -type=txt o-o.myaddr.l.google.com 127.0.0.1
+#   返回国内地址 = 解析经过了国内 DNS；返回境外/节点地址 = 已走代理 DoH
 #
 # 维护：2027-01-01 首版 → b 补国内 NTP → c 扩充联机/语音/DDNS/探测 →
 #       d 校验：剔除 4 条 NXDOMAIN 死条目，去掉重复的 mtalk 精确域 →
-#       e 补充上述 DNS 使用前提说明 → f 示例代理组名改为通用写法
+#       e 补充上述 DNS 使用前提说明 → f 示例代理组名改为通用写法 →
+#       g 不再推荐国内 DoH 兜底（并发取最快会导致解析地泄漏），补泄漏自检命令
 # ============================================================
 
 payload:
