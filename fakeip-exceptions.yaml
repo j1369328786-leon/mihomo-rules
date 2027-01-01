@@ -1,8 +1,49 @@
+# ============================================================
 # fake-ip 真实解析例外清单（mihomo / Nikki rule-provider）
 # behavior: domain / format: yaml
-# 用途：nikki.mixin.fake_ip_filters 里引用为 rule-set:xxx，让这些域名绕过 fake-ip 拿真实 IP
-# 口径：凡拿不到 SNI/Host、依赖 IP 校验、或必须是真实可回连地址的链路
-# 维护：2027-01-01 首版 → b 补国内 NTP → c 扩充联机/语音/DDNS/探测 → d 校验：剔除 4 条 NXDOMAIN 死条目（cm.steampowered.com、keepalive.softether.org、stun.syncthing.net、doubaodance.com），去掉重复的 mtalk 精确域
+# 用法：作为 rule-provider 引入后，写进 fake-ip-filter / nikki.mixin.fake_ip_filters
+#      例：fake-ip-filter: ['rule-set:🧩fakeip']
+#      非 Nikki 客户端可直接把 payload 展开成列表填到 fake-ip-filter
+#
+# ⚠️ 使用前提（不先做这一步，清单里的境外域照样解析不出来）
+# 本清单里的境外域名（mtalk.google.com、stun.*、tailscale、izatcloud、
+# discord.media、plex.direct 等）要真实解析，而 mihomo 默认
+# nameserver-policy 把它们指向 https://1.1.1.1 与 8.8.8.8 的 DoH，
+# 这两个 DoH 是「直连拨号」（不经过代理），在中国大陆必然超时。
+# 症状：该域名既不是 198.18.x 假 IP，也拿不到真实 IP（查询超时/无应答），
+#       表现为 FCM 推送不通、NTP 不同步、Tailscale 连不上、语音/联机失败。
+#
+# 解决办法（二选一，Nikki 用户推荐做法一）：
+#
+# 做法一：自建 nameserver-policy，让境外 DoH 走代理组
+#   # 号后面写自己的代理组名（示例用 ✨智选，按实际改）
+#   dns:
+#     nameserver-policy:
+#       geosite:private,cn,microsoft,apple,icloud:
+#         - "https://223.5.5.5/dns-query"
+#         - "https://223.6.6.6/dns-query"
+#       geosite:geolocation-!cn:
+#         - "https://1.1.1.1/dns-query#✨智选"
+#         - "https://8.8.8.8/dns-query#✨智选"
+#         - "https://223.5.5.5/dns-query"      # 兜底
+#   Nikki 下的落点与开关：
+#     写入 /etc/nikki/mixin.yaml（LuCI 的 mixin 优先级更高，会覆盖它，故须关掉）
+#     uci set nikki.mixin.dns_nameserver_policy=0    # 不让 LuCI 覆盖
+#     uci set nikki.mixin.mixin_file_content=1       # 启用 mixin.yaml
+#     uci commit nikki && /etc/init.d/nikki restart
+#
+# 做法二：境外域也用国内 DoH 解析（223.5.5.5 / 223.6.6.6 / doh.pub）
+#   简单，但个别境外域会被解析到就近节点、或返回 NXDOMAIN。
+#
+# 自检：nslookup -port=1053 mtalk.google.com 127.0.0.1
+#   真实 IP  = 正常
+#   198.18.x = 该域不在本清单（仍是 fake-ip）
+#   超时     = DNS 策略没配好（就是上面这个坑）
+#
+# 维护：2027-01-01 首版 → b 补国内 NTP → c 扩充联机/语音/DDNS/探测 →
+#       d 校验：剔除 4 条 NXDOMAIN 死条目，去掉重复的 mtalk 精确域 →
+#       e 补充上述 DNS 使用前提说明
+# ============================================================
 
 payload:
   # A 局域网 / 设备发现（mDNS、SSDP、NetBIOS 必须是局域网真实地址）
@@ -12,7 +53,7 @@ payload:
   - '+.home.arpa'
   - '+.localhost'
   # B 时间同步（NTP 走 UDP/123，无 SNI；时间不准会导致 TLS 证书校验失败）
-  # 国际池 / 系统默认
+  # 国际池 / 系统默认（注意：这几条要生效，必须先完成上面「使用前提」）
   - '+.pool.ntp.org'
   - '+.ntp.org.cn'
   - '+.time.windows.com'
@@ -29,7 +70,7 @@ payload:
   - '+.nist.gov'
   - 'ntp.ubuntu.com'
   - 'time.aws.com'
-  # B2 国内主流公共 NTP 平台 + 手机芯片授时
+  # B2 国内主流公共 NTP 平台 + 手机芯片授时（走 geosite:cn → 国内 DoH，不需代理）
   - '+.ntp.aliyun.com'
   - '+.time.pool.aliyun.com'
   - '+.ntp.tencent.com'
@@ -54,6 +95,7 @@ payload:
   - '+.lens.l.google.com'
   - 'ipv4only.arpa'
   # D 登录 / 鉴权（多主机跳转 + 地址一致性校验，微软账户体系为主）
+  # 这 10 条是替代"微软整段 668 条"的精确版
   - '+.login.live.com'
   - '+.account.live.com'
   - '+.login.microsoftonline.com'
@@ -137,7 +179,9 @@ payload:
   - '+.bytecdn.cn'
   - '+.cn'
 
-  # 说明：mihomo 的 fake-ip-filter 原生支持 *.x / time.*.com 这类通配写法，
+  # 关于通配：mihomo 原生 fake-ip-filter 支持 *.x / time.*.com 这类写法，
   # 但 rule-provider（behavior: domain）不支持通配，故本文件用"精确域 + 后缀"等价表达：
   #   time.*.com -> 逐个列出常用 NTP 主机；*.stun.*.* -> 具体 STUN 主机；WORKGROUP -> 无等价写法
-  # 校验：本文件域名集合与 1.1 本地固化文件（120 条）完全一致
+  # 关于校验：120 条，已逐条实测；apex 无 A 记录的（如 nintendo.net、msauth.net）
+  # 是子域才有记录，用后缀写法才正确；ntp.huaweicloud.com、cm.steampowered.com、
+  # keepalive.softether.org、stun.syncthing.net 等 NXDOMAIN 已剔除
