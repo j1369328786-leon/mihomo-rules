@@ -16,16 +16,18 @@
 # 解决办法（二选一，Nikki 用户推荐做法一）：
 #
 # 做法一：自建 nameserver-policy，让境外 DoH 走代理组
-#   # 号后面写自己的代理组名（示例用 ✨智选，按实际改）
+#   # 号后面写你自己的代理组名（下文示例写作「代理」）
+#   注意：组名必须跟你 config.yaml 里 proxies/groups 定义的名字一字不差，
+#         常见叫法如 代理 / Proxy / 🚀 节点选择 / 🔰 国外流量 等，抄别人的名字会启动失败。
 #   dns:
 #     nameserver-policy:
 #       geosite:private,cn,microsoft,apple,icloud:
 #         - "https://223.5.5.5/dns-query"
 #         - "https://223.6.6.6/dns-query"
 #       geosite:geolocation-!cn:
-#         - "https://1.1.1.1/dns-query#✨智选"
-#         - "https://8.8.8.8/dns-query#✨智选"
-#         - "https://223.5.5.5/dns-query"      # 兜底
+#         - "https://1.1.1.1/dns-query#代理"
+#         - "https://8.8.8.8/dns-query#代理"
+#         - "https://223.5.5.5/dns-query"      # 兜底（可选，但会造成部分境外域被国内解析）
 #   Nikki 下的落点与开关：
 #     写入 /etc/nikki/mixin.yaml（LuCI 的 mixin 优先级更高，会覆盖它，故须关掉）
 #     uci set nikki.mixin.dns_nameserver_policy=0    # 不让 LuCI 覆盖
@@ -42,7 +44,7 @@
 #
 # 维护：2027-01-01 首版 → b 补国内 NTP → c 扩充联机/语音/DDNS/探测 →
 #       d 校验：剔除 4 条 NXDOMAIN 死条目，去掉重复的 mtalk 精确域 →
-#       e 补充上述 DNS 使用前提说明
+#       e 补充上述 DNS 使用前提说明 → f 示例代理组名改为通用写法
 # ============================================================
 
 payload:
