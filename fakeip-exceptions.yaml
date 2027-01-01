@@ -2,7 +2,7 @@
 # behavior: domain / format: yaml
 # 用途：nikki.mixin.fake_ip_filters 里引用为 rule-set:xxx，让这些域名绕过 fake-ip 拿真实 IP
 # 口径：凡拿不到 SNI/Host、依赖 IP 校验、或必须是真实可回连地址的链路
-# 维护：2027-01-01 首版；2027-01-01b 补国内主流 NTP 平台（腾讯/阿里/国家授时中心/教育网）
+# 维护：2027-01-01 首版；b 补国内 NTP；c 按社区清单（v2fly category-ntp / category-stun）扩充联机、语音、DDNS、测试等
 
 payload:
   # A 局域网 / 设备发现（mDNS、SSDP、NetBIOS 必须是局域网真实地址）
@@ -18,22 +18,31 @@ payload:
   - '+.ntp.org.cn'
   - 'time.windows.com'
   - 'time.apple.com'
+  - 'time.asia.apple.com'
+  - 'time.euro.apple.com'
   - 'time.cloudflare.com'
   - 'time.google.com'
   - 'time1.google.com'
   - 'time2.google.com'
   - 'time3.google.com'
   - 'time4.google.com'
-  - 'time.nist.gov'
+  - '+.nist.gov'                  # time-a~d.nist.gov + time.nist.gov
+  - 'ntp.ubuntu.com'
+  - 'time.aws.com'
   # 国内主流公共 NTP 平台
-  - 'ntp.aliyun.com'                # 阿里公共 NTP（anycast 203.107.6.88）
-  - '+.time.pool.aliyun.com'        # 阿里 NTP 池
-  - '+.ntp.tencent.com'             # 腾讯公共 NTP
-  - '+.time.cloud.tencent.com'      # 腾讯云 NTP
-  - '+.ntp.ntsc.ac.cn'              # 国家授时中心（中科院国家授时中心公共 NTP）
-  - '+.ntp.sjtu.edu.cn'             # 上海交大 NTP（CNAME 指向 time.apple.com 镜像，解析出 17.253.x 属正常）
-  - '+.time.edu.cn'                 # 教育网时间服务（s2m.time.edu.cn 等）
-  # 注：ntp.huaweicloud.com 实测 NXDOMAIN，已剔除；华为云用 ntp.aliyun.com 即可
+  - 'ntp.aliyun.com'              # 阿里公共 NTP（ntp1~7 由 +.aliyun.com 覆盖）
+  - '+.time.pool.aliyun.com'      # 阿里 NTP 池
+  - '+.ntp.tencent.com'           # 腾讯公共 NTP
+  - '+.time.cloud.tencent.com'    # 腾讯云 NTP
+  - 'time.amazonaws.cn'           # AWS 中国区时间源
+  - '+.ntp.ntsc.ac.cn'            # 国家授时中心
+  - '+.ntp.sjtu.edu.cn'           # 上海交大（CNAME → time.apple.com，解析出 17.253.x 属正常）
+  - '+.time.edu.cn'               # 教育网时间服务（s2m.time.edu.cn 等）
+  # 手机 / 骁龙芯片授时（高通 izat / xtra 服务，假 IP 会导致时间同步失败）
+  - '+.izatcloud.net'
+  - '+.xtracloud.net'
+  - '+.qcomgeo2.com'
+  # 注：ntp.huaweicloud.com 实测 NXDOMAIN，已剔除
 
   # C 系统连通性探针（判定"有无 Internet / 是否需认证"，假 IP 会被判成断网）
   - '+.msftconnecttest.com'
@@ -46,6 +55,7 @@ payload:
   - 'detectportal.firefox.com'
   - 'network-test.debian.org'
   - 'lens.l.google.com'
+  - 'ipv4only.arpa'               # 双栈主机 NAT64/CLAT 能力探测（Apple / Android）
 
   # D 登录 / 鉴权（多主机跳转 + 地址一致性校验，微软账户体系为主）
   - 'login.live.com'
@@ -68,11 +78,16 @@ payload:
   - '+.stun.twilio.com'
   - 'stun.syncthing.net'
   - 'stun.l.google.com'
-  - '+.srv.nintendo.net'
+  - 'stun.playstation.net'        # PSN NAT 类型探测
+  - 'stun.bethesda.net'           # B 社游戏联机
+  - '+.nintendo.net'              # Switch 联机（原 srv.nintendo.net 包含在内）
   - '+.battle.net'
   - '+.battlenet.com'
+  - '+.steamserver.net'           # Steam 游戏服务器/联机
+  - '+.valve.net'                 # Steam Datagram Relay
   - '+.cm.steampowered.com'
   - '+.steamcontent.com'
+  - '+.discord.media'             # Discord 语音 RTP（UDP）
 
   # F 推送长连接（APNs 5223、FCM 5228 非 HTTP，假 IP 直接连不上）
   - '+.push.apple.com'
@@ -80,7 +95,7 @@ payload:
   - '+.mtalk.google.com'
   - '+.market.xiaomi.com'
 
-  # G VPN / 自建服务（节点地址必须真解析，否则隧道握不上）
+  # G VPN / 自建服务 / DDNS 供应商（节点地址必须真解析，否则隧道握不上）
   - '+.duckdns.org'
   - '+.softether.net'
   - '+.softether-network.net'
@@ -88,10 +103,26 @@ payload:
   - '+.dsmynas.org'
   - '+.synology.me'
   - '+.quickconnect.to'
+  - '+.diskstation.me'            # Synology 其他 DDNS 后缀
+  - '+.myds.me'
   - '+.tailscale.com'
+  - '+.ts.net'                    # Tailscale MagicDNS / DERP
   - '+.zerotier.com'
+  - '+.dynv6.net'
+  - '+.ddns.net'
+  - '+.no-ip.org'
+  - '+.hopto.org'
+  - '+.zapto.org'
+  - '+.sytes.net'
+  - '+.dynu.com'
+  - '+.freedns.afraid.org'
+  - '+.myfritz.net'               # AVM 路由器远程接入
 
-  # H 国内大站（非必须，保真实解析以命中本地 CDN、少绕一跳）
+  # H 媒体直连 / 内网穿透类（无 SNI 或依赖 IP 直连）
+  - '+.plex.direct'               # Plex 直连（*.hash.plex.direct，证书绑域名）
+  - '+.mcdn.bilivideo.cn'         # B 站 P2P CDN（PCDN 需真实地址）
+
+  # I 国内大站（非必须，保真实解析以命中本地 CDN、少绕一跳）
   - '+.baidu.com'
   - '+.qq.com'
   - '+.weixin.qq.com'
@@ -116,5 +147,6 @@ payload:
   # 但 rule-provider（behavior: domain）不支持通配，故本文件用"具体域名 + 后缀"等价表达：
   #   time.*.com      -> 上面逐个列出常用 NTP 主机
   #   *.stun.*.*      -> +.stun.twilio.com + 具体 STUN 主机
+  #   xbox.*.microsoft.com -> +.xboxlive.com（xboxlive 已覆盖实际联机域）
   #   *.localhost     -> +.localhost
   #   WORKGROUP       -> 无等价写法（单标签主机名），需要时留在本地 mixin 里
